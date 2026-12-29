@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VIKXZY BLOCK</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a1a;color:white;overflow-x:hidden}
+@keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes boom{0%{transform:scale(1);opacity:1}100%{transform:scale(2);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes grad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.header{text-align:center;padding:14px;background:linear-gradient(135deg,#1a0000,#0a001a,#000033);background-size:200% 200%;animation:grad 6s ease infinite;border-bottom:1px solid #333}
+.header-logo{width:60px;height:60px;border-radius:18px;overflow:hidden;border:3px solid #ff0000;box-shadow:0 0 20px #ff0000;margin:0 auto 6px}
+.header-logo img{width:100%;height:100%;object-fit:cover}
+.header h1{font-size:28px;font-weight:900;background:linear-gradient(90deg,#ff0000,#ffeb3b,#00ff00,#00bcd4,#ff0000);background-size:200% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:grad 2s linear infinite}
+.score-row{display:flex;gap:10px;padding:12px 16px}
+.score-box{flex:1;background:#1a1a1a;border:1px solid #333;border-radius:16px;padding:12px;text-align:center}
+.score-box b{font-size:22px;color:#ffeb3b}
+.score-box p{font-size:11px;color:#888;margin-top:2px}
+#msg{text-align:center;font-weight:900;font-size:14px;min-height:22px;color:#00ff00;padding:0 16px}
+#board{width:340px;max-width:92vw;height:340px;max-width:92vw;margin:8px auto;display:grid;grid-template-columns:repeat(8,1fr);gap:4px;background:#111;border:2px solid #333;border-radius:18px;padding:8px}
+.cell{background:#1e1e2e;border-radius:7px;aspect-ratio:1;transition:.15s}
+.cell.sel{background:#333 !important;border:2px solid #ffeb3b !important}
+.cell.filled{border:1px solid rgba(255,255,255,.3)}
+.cell.boom{animation:boom .5s}
+.cell.clear{animation:pop .4s}
+#tray{display:flex;gap:10px;justify-content:center;padding:14px 12px 6px}
+.piece{background:#1a1a1a;border:2px solid #333;border-radius:16px;padding:10px;min-width:100px;min-height:80px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.piece.selected{border-color:#ffeb3b !important;background:#2a2a00 !important;box-shadow:0 0 15px rgba(255,235,59,.5);transform:scale(1.05)}
+.piece.used{opacity:.2;pointer-events:none}
+.piece-grid{display:grid;gap:3px}
+.pmini{width:18px;height:18px;border-radius:4px;background:#222}
+.pmini.on{border:1px solid rgba(255,255,255,.4)}
+#controls{display:flex;gap:10px;padding:10px 16px 20px}
+.btn{flex:1;padding:14px;border:none;border-radius:14px;font-weight:900;font-size:13px}
+#gameover{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:99;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#gameover h1{font-size:40px}
+#gameover p{color:#aaa;margin:10px 0 20px}
+.hint{text-align:center;color:#888;font-size:12px;padding:0 16px 10px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="header">
+<div class="header-logo"><img src="https://github.com/vikxzy67.png"></div>
+<h1>VIKXZY BLOCK</h1>
+<p style="font-size:11px;letter-spacing:3px;color:#aaa">BLOCK BLAST VERSI VIKXZY • BY VIKXZY</p>
+</div>
+
+<div class="score-row">
+<div class="score-box"><b id="score">0</b><p>SKOR</p></div>
+<div class="score-box"><b id="best">0</b><p>TERBAIK</p></div>
+<div class="score-box"><b id="comboTxt">x1</b><p>COMBO</p></div>
+</div>
+
+<div id="msg">👆 Pencet balok bawah, terus pencet papan atas buat naro!</div>
+
+<div id="board"></div>
+
+<div class="hint">💡 Isi 1 baris / 1 kolom penuh = MELEDAK! 💥<br>Kalo balok ga muat = GAME OVER</div>
+
+<div id="tray">
+<div class="piece" id="piece0" onclick="pilihPiece(0)"></div>
+<div class="piece" id="piece1" onclick="pilihPiece(1)"></div>
+<div class="piece" id="piece2" onclick="pilihPiece(2)"></div>
+</div>
+
+<div id="controls">
+<button class="btn" style="background:white;color:black" onclick="resetGame()">🔄 MAIN LAGI</button>
+<button class="btn" style="background:#ff0000;color:white" onclick="acakBalok()">🎲 ACAK BALOK</button>
+</div>
+
+<div id="gameover">
+<h1>💥 GAME OVER!</h1>
+<p id="goScore">Skor lu: 0</p>
+<p style="color:#ffeb3b;font-weight:900" id="goMsg">Lumayan wok!</p>
+<button class="btn" style="background:#00c853;color:white;max-width:250px" onclick="resetGame()">▶ MAIN LAGI</button>
+</div>
+
+<script>
+var SIZE = 8;
+var grid = [];
+var pieces = [];
+var selected = -1;
+var score = 0;
+var best = parseInt(localStorage.getItem('vikxzy_best')||0);
+var combo = 1;
+
+var SHAPES = [
+  {name:'KOTAK', cells:[[1,1],[1,1]], color:'#ff0000'},
+  {name:'GARIS 3', cells:[[1,1,1]], color:'#ffeb3b'},
+  {name:'GARIS 4', cells:[[1,1,1,1]], color:'#00bcd4'},
+  {name:'GARIS TURUN 3', cells:[[1],[1],[1]], color:'#00ff00'},
+  {name:'L', cells:[[1,0],[1,0],[1,1]], color:'#ff0080'},
+  {name:'L BALIK', cells:[[0,1],[0,1],[1,1]], color:'#7b2ff7'},
+  {name:'T', cells:[[1,1,1],[0,1,0]], color:'#ff9800'},
+  {name:'KECIL', cells:[[1,1]], color:'#00c853'},
+  {name:'SATU', cells:[[1]], color:'#fff'},
+  {name:'KOTAK BESAR', cells:[[1,1,1],[1,1,1],[1,1,1]], color:'#ff5722'},
+  {name:'ZIGZAG', cells:[[1,1,0],[0,1,1]], color:'#2196F3'}
+];
+
+function buatPapan(){
+  var board = document.getElementById('board');
+  board.innerHTML = '';
+  grid = [];
+  for(var i=0;i<SIZE*SIZE;i++){
+    grid.push(0);
+    var d = document.createElement('div');
+    d.className = 'cell';
+    d.id = 'c'+i;
+    d.onclick = (function(idx){ return function(){ taroBalok(idx); }; })(i);
+    board.appendChild(d);
+  }
+}
+
+function randomPiece(){
+  var s = SHAPES[Math.floor(Math.random()*SHAPES.length)];
+  return {cells:s.cells, color:s.color, name:s.name, used:false};
+}
+
+function gambarPiece(idx){
+  var el = document.getElementById('piece'+idx);
+  var p = pieces[idx];
+  if(!p || p.used){ el.innerHTML=''; el.className='piece used'; return; }
+  el.className = 'piece' + (selected==idx ? ' selected' : '');
+  var rows = p.cells.length;
+  var cols = p.cells[0].length;
+  var html = '<div><div style="font-size:10px;color:#888;text-align:center;margin-bottom:6px;font-weight:900">'+p.name+'</div><div class="piece-grid" style="grid-template-columns:repeat('+cols+',18px)">';
+  for(var r=0;r<rows;r++){
+    for(var c=0;c<cols;c++){
+      if(p.cells[r][c]) html += '<div class="pmini on" style="background:'+p.color+'"></div>';
+      else html += '<div class="pmini"></div>';
+    }
+  }
+  html += '</div></div>';
+  el.innerHTML = html;
+}
+
+function gambarSemuaPiece(){
+  for(var i=0;i<3;i++) gambarPiece(i);
+}
+
+function pilihPiece(idx){
+  if(!pieces[idx] || pieces[idx].used) return;
+  if(selected==idx) selected=-1;
+  else selected=idx;
+  gambarSemuaPiece();
+  // highlight preview
+  var cells = document.querySelectorAll('.cell');
+  for(var i=0;i<cells.length;i++) cells[i].classList.remove('sel');
+  document.getElementById('msg').innerText = selected==-1 ? 'Pilih balok dulu!' : 'Balok '+pieces[selected].name+' dipilih! Sekarang pencet papan atas!';
+  if(navigator.vibrate) navigator.vibrate(30);
+}
+
+function bisaTaro(piece, startIdx){
+  var sr = Math.floor(startIdx / SIZE);
+  var sc = startIdx % SIZE;
+  var rows = piece.cells.length;
+  var cols = piece.cells[0].length;
+  if(sr+rows>SIZE || sc+cols>SIZE) return false;
+  for(var r=0;r<rows;r++){
+    for(var c=0;c<cols;c++){
+      if(piece.cells[r][c]){
+        var idx = (sr+r)*SIZE + (sc+c);
+        if(grid[idx]!=0) return false;
+      }
+    }
+  }
+  return true;
+}
+
+function taroBalok(startIdx){
+  if(selected==-1){
+    document.getElementById('msg').innerText = '⚠️ Pencet balok bawah dulu wok!';
+    return;
+  }
+  var p = pieces[selected];
+  if(!bisaTaro(p, startIdx)){
+    document.getElementById('msg').innerText = '❌ Ga muat disitu! Coba tempat lain!';
+    var b = document.getElementById('board');
+    b.style.animation='none'; b.offsetHeight; b.style.animation='shake .3s';
+    if(navigator.vibrate) navigator.vibrate(100);
+    return;
+  }
+  var sr = Math.floor(startIdx / SIZE);
+  var sc = startIdx % SIZE;
+  for(var r=0;r<p.cells.length;r++){
+    for(var c=0;c<p.cells[0].length;c++){
+      if(p.cells[r][c]){
+        var idx = (sr+r)*SIZE + (sc+c);
+        grid[idx]=p.color;
+        var el = document.getElementById('c'+idx);
+        el.style.background = p.color;
+        el.className = 'cell filled';
+      }
+    }
+  }
+  p.used = true;
+  selected = -1;
+  if(navigator.vibrate) navigator.vibrate(50);
+  score += 10;
+  cekLedakan();
+  updateScore();
+  gambarSemuaPiece();
+  if(pieces[0].used && pieces[1].used && pieces[2].used){
+    pieces = [randomPiece(), randomPiece(), randomPiece()];
+    gambarSemuaPiece();
+    document.getElementById('msg').innerText = '🎲 Balok baru datang!';
+  }
+  // cek game over
+  setTimeout(cekGameOver, 400);
+}
+
+function cekLedakan(){
+  var clearRows = [];
+  var clearCols = [];
+  for(var r=0;r<SIZE;r++){
+    var penuh=true;
+    for(var c=0;c<SIZE;c++) if(grid[r*SIZE+c]==0) penuh=false;
+    if(penuh) clearRows.push(r);
+  }
+  for(var c=0;c<SIZE;c++){
+    var penuh2=true;
+    for(var r=0;r<SIZE;r++) if(grid[r*SIZE+c]==0) penuh2=false;
+    if(penuh2) clearCols.push(c);
+  }
+  var totalClear = clearRows.length + clearCols.length;
+  if(totalClear==0){ combo=1; return; }
+  // ledakan!
+  var boomCells = [];
+  clearRows.forEach(function(r){ for(var c=0;c<SIZE;c++) boomCells.push(r*SIZE+c); });
+  clearCols.forEach(function(c){ for(var r=0;r<SIZE;r++) boomCells.push(r*SIZE+c); });
+  boomCells.forEach(function(idx){
+    var el = document.getElementById('c'+idx);
+    el.className = 'cell boom';
+    el.style.background = '#fff';
+  });
+  if(navigator.vibrate) navigator.vibrate([100,50,100,50,200]);
+  var tambah = boomCells.length * 10 * totalClear * combo;
+  score += tambah;
+  combo++;
+  if(totalClear>=2){
+    document.getElementById('msg').innerText = '💥💥 COMBO MELEDAK! +' + tambah + ' POIN! GILA!';
+  } else {
+    document.getElementById('msg').innerText = '💥 MELEDAK! +' + tambah + ' POIN!';
+  }
+  setTimeout(function(){
+    boomCells.forEach(function(idx){
+      grid[idx]=0;
+      var el = document.getElementById('c'+idx);
+      el.className = 'cell';
+      el.style.background = '';
+    });
+  }, 450);
+}
+
+function cekGameOver(){
+  for(var i=0;i<3;i++){
+    var p = pieces[i];
+    if(p.used) continue;
+    for(var idx=0;idx<SIZE*SIZE;idx++){
+      if(bisaTaro(p, idx)) return;
+    }
+  }
+  // kalo semua balok ga bisa ditaro
+  var masihAda = pieces.some(function(p){ return !p.used; });
+  if(masihAda){
+    var go = document.getElementById('gameover');
+    go.style.display = 'flex';
+    document.getElementById('goScore').innerText = 'Skor lu: ' + score + ' • Terbaik: ' + best;
+    var msg = score<100 ? 'Baru belajar ya? 😂' : score<300 ? 'Lumayan wok, latihan lagi!' : score<600 ? 'GILA JAGO BANGET! 🔥' : 'SEPUH BLOCK BLAST! 👑';
+    document.getElementById('goMsg').innerText = msg;
+    if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  }
+}
+
+function updateScore(){
+  document.getElementById('score').innerText = score;
+  document.getElementById('comboTxt').innerText = 'x'+combo;
+  if(score>best){
+    best=score;
+    localStorage.setItem('vikxzy_best', best);
+    document.getElementById('best').innerText = best;
+  }
+}
+
+function acakBalok(){
+  pieces = [randomPiece(), randomPiece(), randomPiece()];
+  selected=-1;
+  gambarSemuaPiece();
+  document.getElementById('msg').innerText = '🎲 Balok diacak!';
+}
+
+function resetGame(){
+  score=0; combo=1; selected=-1;
+  document.getElementById('gameover').style.display='none';
+  buatPapan();
+  pieces=[randomPiece(), randomPiece(), randomPiece()];
+  gambarSemuaPiece();
+  document.getElementById('score').innerText='0';
+  document.getElementById('best').innerText=best;
+  document.getElementById('comboTxt').innerText='x1';
+  document.getElementById('msg').innerText='👆 Pencet balok bawah, terus pencet papan atas buat naro!';
+}
+
+buatPapan();
+pieces=[randomPiece(), randomPiece(), randomPiece()];
+gambarSemuaPiece();
+document.getElementById('best').innerText=best;
+</script>
+</body>
+</html>
